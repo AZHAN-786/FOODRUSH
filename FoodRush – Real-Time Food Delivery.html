@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FoodRush – Real-Time Food Delivery</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#fff7f0;--card:#fff;--tx:#241a14;--mu:#7a6a60;--bd:#f0e0d4;--ac:#e8541e;--ok:#1f9d55;--chip:#fde9dc}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16110e;--card:#221a16;--tx:#f6ece5;--mu:#a8978c;--bd:#3a2e27;--ac:#ff7a45;--ok:#3ecf7b;--chip:#3a2518}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16110e;--card:#221a16;--tx:#f6ece5;--mu:#a8978c;--bd:#3a2e27;--ac:#ff7a45;--ok:#3ecf7b;--chip:#3a2518}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:12px 14px 90px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+h1{font-size:20px;margin:0}h1 span{color:var(--ac)}
+.live{font-size:12px;color:var(--ok);display:flex;align-items:center;gap:5px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.3}}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+nav a{padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--bd);color:var(--tx);text-decoration:none;white-space:nowrap;font-weight:600;font-size:14px}
+nav a.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mu{color:var(--mu);font-size:13px}
+input[type=search]{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;font-weight:600;background:var(--ac);color:#fff}
+button.g{background:var(--chip);color:var(--ac)}button.s{padding:5px 10px;font-size:13px}
+button:disabled{opacity:.4;cursor:default}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{padding:6px 12px;border-radius:99px;background:var(--chip);color:var(--ac);font-size:13px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--ac);color:#fff}
+.dot{display:inline-block;width:12px;height:12px;border:2px solid #1f9d55;border-radius:3px;position:relative;vertical-align:middle;margin-right:6px}
+.dot::after{content:"";position:absolute;inset:2px;border-radius:50%;background:#1f9d55}
+.dot.nv{border-color:#c0392b}.dot.nv::after{background:#c0392b}
+.badge{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--chip);color:var(--ac)}
+.badge.Delivered{background:rgba(31,157,85,.15);color:var(--ok)}
+.steps{display:flex;gap:4px;margin:8px 0 2px}.steps b{flex:1;height:5px;border-radius:3px;background:var(--bd)}.steps b.d{background:var(--ac)}
+.cart{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd)}
+.cart .in{max-width:760px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{text-align:center}.stat b{font-size:22px;display:block;color:var(--ac)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--bd)}
+.scroll{overflow-x:auto}
+svg{width:100%;height:auto;border-radius:12px;background:var(--chip)}
+#toast{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;font-weight:600;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="wrap">
+<header><h1>Food<span>Rush</span></h1><div class="live"><i></i>Live sync</div></header>
+<nav id="nav"></nav>
+<main id="app"></main>
+</div>
+<script>
+const R=[
+{id:'r1',name:'Spice Route',cuisine:'Indian',emoji:'🍛',items:[['m1','Paneer Butter Masala',220,1],['m2','Butter Chicken',280,0],['m3','Garlic Naan',45,1],['m4','Veg Biryani',190,1]]},
+{id:'r2',name:'Pizza Palace',cuisine:'Italian',emoji:'🍕',items:[['m5','Margherita Pizza',249,1],['m6','Pepperoni Pizza',329,0],['m7','Pasta Alfredo',219,1],['m8','Garlic Bread',99,1]]},
+{id:'r3',name:'Dragon Wok',cuisine:'Chinese',emoji:'🥡',items:[['m9','Veg Hakka Noodles',160,1],['m10','Chicken Manchurian',210,0],['m11','Spring Rolls',120,1],['m12','Fried Rice',150,1]]},
+{id:'r4',name:'Burger Barn',cuisine:'Fast Food',emoji:'🍔',items:[['m13','Aloo Tikki Burger',99,1],['m14','Chicken Burger',149,0],['m15','French Fries',79,1],['m16','Cold Coffee',89,1]]}];
+const STAT=['Placed','Preparing','Ready','Out for Delivery','Delivered'];
+const KEY='foodrush_db_v1';
+let db={orders:[],stock:{},seq:1000};
+const load=()=>{try{const v=localStorage.getItem(KEY);if(v)db=JSON.parse(v)}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+let bc=null;try{bc=new BroadcastChannel('foodrush')}catch(e){}
+const ui={role:'customer',q:'',cui:'All',veg:false,rid:null,cart:{},myr:'r1'};
+const $=s=>document.querySelector(s);
+const inr=n=>'₹'+n;
+const mi=id=>{for(const r of R)for(const i of r.items)if(i[0]===id)return{id,name:i[1],price:i[2],veg:i[3],rid:r.id}};
+const rest=id=>R.find(r=>r.id===id);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.08;o.start();o.stop(a.currentTime+.15)}catch(e){}}
+function commit(msg){save();try{bc&&bc.postMessage('u')}catch(e){}render();if(msg)toast(msg)}
+function onRemote(){const before=JSON.stringify(db.orders.map(o=>o.id+o.st));load();const after=JSON.stringify(db.orders.map(o=>o.id+o.st));if(before!==after){beep();toast('Live update received')}render()}
+window.addEventListener('storage',e=>{if(e.key===KEY)onRemote()});
+if(bc)bc.onmessage=onRemote;
+
+function setStatus(id,st,extra){const o=db.orders.find(x=>x.id===id);if(!o)return;o.st=st;Object.assign(o,extra||{});commit('Order #'+id+' → '+st)}
+
+function nav(){const roles=[['customer','🛒 Customer'],['restaurant','🍳 Restaurant'],['delivery','🛵 Delivery'],['admin','📊 Admin']];
+$('#nav').innerHTML=roles.map(r=>`<a href="#${r[0]}" class="${ui.role===r[0]?'on':''}">${r[1]}</a>`).join('')}
+
+function steps(st){const i=STAT.indexOf(st);return `<div class="steps">${STAT.map((s,k)=>`<b class="${k<=i?'d':''}"></b>`).join('')}</div>`}
+function orderCard(o,actions){return `<div class="card"><div class="row"><b>#${o.id} · ${rest(o.rid).name}</b><span class="badge ${o.st}">${o.st}</span></div>
+<div class="mu">${o.items.map(i=>i.q+'× '+i.name).join(', ')}</div>${steps(o.st)}
+<div class="row" style="margin-top:6px"><span class="mu">${o.cust} · COD · ${inr(o.total)}</span><span>${actions||''}</span></div></div>`}
+
+function customer(){
+if(ui.rid){const r=rest(ui.rid);
+const lines=Object.entries(ui.cart).map(([id,q])=>({...mi(id),q}));const tot=lines.reduce((a,l)=>a+l.price*l.q,0);const n=lines.reduce((a,l)=>a+l.q,0);
+return `<button class="g s" data-a="back">← Back</button><h2>${r.emoji} ${r.name}</h2><div class="mu">${r.cuisine}</div><br>`+
+r.items.filter(i=>!ui.veg||i[3]).map(i=>{const out=db.stock[i[0]]===false;const q=ui.cart[i[0]]||0;
+return `<div class="card row"><div><span class="dot ${i[3]?'':'nv'}"></span><b>${i[1]}</b><div class="mu">${inr(i[2])}${out?' · Out of stock':''}</div></div>
+<div>${out?'':q?`<button class="g s" data-a="dec" data-id="${i[0]}">−</button> <b>${q}</b> <button class="s" data-a="inc" data-id="${i[0]}">+</button>`:`<button class="s" data-a="inc" data-id="${i[0]}">Add</button>`}</div></div>`}).join('')+
+(n?`<div class="cart"><div class="in row"><div><b>${n} item${n>1?'s':''}</b><div class="mu">${inr(tot)} · Cash on Delivery</div></div><button data-a="place">Place Order</button></div></div>`:'');}
+const cu=['All',...new Set(R.map(r=>r.cuisine))];
+const mine=db.orders.filter(o=>o.cust==='You').sort((a,b)=>b.t-a.t);
+return `<input type="search" id="q" placeholder="Search restaurants or cuisines" value="${ui.q}">
+<div class="chips">${cu.map(c=>`<span class="chip ${ui.cui===c?'on':''}" data-a="cui" data-id="${c}">${c}</span>`).join('')}<span class="chip ${ui.veg?'on':''}" data-a="veg">🟢 Veg only</span></div>`+
+R.filter(r=>(ui.cui==='All'||r.cuisine===ui.cui)&&(r.name+r.cuisine).toLowerCase().includes(ui.q.toLowerCase())).map(r=>
+`<div class="card row" data-a="open" data-id="${r.id}" style="cursor:pointer"><div><b>${r.emoji} ${r.name}</b><div class="mu">${r.cuisine} · ${r.items.length} items · 25–35 min</div></div><span class="badge">View</span></div>`).join('')+
+(mine.length?`<h3>Your orders</h3>`+mine.map(o=>orderCard(o)).join(''):'')}
+
+function restaurant(){
+const r=rest(ui.myr);const os=db.orders.filter(o=>o.rid===r.id&&o.st!=='Delivered').sort((a,b)=>a.t-b.t);
+return `<div class="chips">${R.map(x=>`<span class="chip ${x.id===ui.myr?'on':''}" data-a="myr" data-id="${x.id}">${x.emoji} ${x.name}</span>`).join('')}</div>
+<h3>Incoming orders</h3>`+(os.length?os.map(o=>orderCard(o,o.st==='Placed'?`<button class="s" data-a="st" data-id="${o.id}" data-s="Preparing">Accept</button>`:o.st==='Preparing'?`<button class="s" data-a="st" data-id="${o.id}" data-s="Ready">Mark Ready</button>`:'')).join(''):'<div class="card mu">No active orders. Place one from the Customer tab.</div>')+
+`<h3>Menu manager</h3>`+r.items.map(i=>{const on=db.stock[i[0]]!==false;return `<div class="card row"><span><span class="dot ${i[3]?'':'nv'}"></span>${i[1]}</span><button class="s ${on?'':'g'}" data-a="stock" data-id="${i[0]}">${on?'In stock':'Out of stock'}</button></div>`}).join('')}
+
+function map(o){const t=o.st==='Out for Delivery'?.75:o.st==='Delivered'?1:0;const x=60+t*(280),y=110-Math.sin(t*3.14)*50;
+return `<svg viewBox="0 0 400 160"><path d="M60 110 Q200 10 340 110" stroke="currentColor" stroke-opacity=".3" stroke-width="3" stroke-dasharray="6 6" fill="none"/>
+<text x="60" y="130" font-size="22" text-anchor="middle">🍽️</text><text x="340" y="130" font-size="22" text-anchor="middle">🏠</text>
+<text x="${x}" y="${y}" font-size="24" text-anchor="middle">🛵</text></svg>`}
+function delivery(){
+const ready=db.orders.filter(o=>o.st==='Ready'),mine=db.orders.filter(o=>o.st==='Out for Delivery');
+return `<h3>Available pickups</h3>`+(ready.length?ready.map(o=>orderCard(o,`<button class="s" data-a="st" data-id="${o.id}" data-s="Out for Delivery">Claim</button>`)).join(''):'<div class="card mu">No orders ready for pickup.</div>')+
+`<h3>My active delivery</h3>`+(mine.length?mine.map(o=>`<div class="card">${map(o)}</div>`+orderCard(o,`<button class="s" data-a="st" data-id="${o.id}" data-s="Delivered">Mark Delivered</button>`)).join(''):'<div class="card mu">Nothing in progress.</div>')}
+
+function admin(){const a=db.orders,act=a.filter(o=>o.st!=='Delivered'),vol=a.reduce((s,o)=>s+o.total,0);
+return `<div class="grid"><div class="card stat"><b>${act.length}</b><span class="mu">Active</span></div><div class="card stat"><b>${R.length}</b><span class="mu">Restaurants</span></div><div class="card stat"><b>${inr(vol)}</b><span class="mu">Volume</span></div></div>
+<h3>All orders</h3><div class="card scroll"><table><tr><th>ID</th><th>Restaurant</th><th>Total</th><th>Status</th></tr>${a.slice().reverse().map(o=>`<tr><td>#${o.id}</td><td>${rest(o.rid).name}</td><td>${inr(o.total)}</td><td><span class="badge ${o.st}">${o.st}</span></td></tr>`).join('')||'<tr><td colspan="4" class="mu">No orders yet</td></tr>'}</table></div>
+<button class="g" data-a="reset">Reset demo data</button>`}
+
+function render(){nav();const f=document.activeElement&&document.activeElement.id==='q';
+$('#app').innerHTML=({customer,restaurant,delivery,admin})[ui.role]();
+if(f){const q=$('#q');if(q){q.focus();q.setSelectionRange(99,99)}}}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
+if(a==='open'){ui.rid=id}else if(a==='back'){ui.rid=null}
+else if(a==='cui')ui.cui=id;else if(a==='veg')ui.veg=!ui.veg;
+else if(a==='inc')ui.cart[id]=(ui.cart[id]||0)+1;
+else if(a==='dec'){ui.cart[id]--;if(ui.cart[id]<=0)delete ui.cart[id]}
+else if(a==='myr')ui.myr=id;
+else if(a==='stock'){db.stock[id]=db.stock[id]===false;return commit()}
+else if(a==='st')return setStatus(id,t.dataset.s);
+else if(a==='reset'){db={orders:[],stock:{},seq:1000};return commit('Demo data reset')}
+else if(a==='place'){load();const items=Object.entries(ui.cart).map(([i,q])=>({...mi(i),q}));
+const o={id:++db.seq,rid:ui.rid,items,total:items.reduce((s,l)=>s+l.price*l.q,0),st:'Placed',cust:'You',t:Date.now()};
+db.orders.push(o);ui.cart={};ui.rid=null;return commit('Order #'+o.id+' placed!')}
+render()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;render()}});
+function route(){const h=location.hash.slice(1);ui.role=['customer','restaurant','delivery','admin'].includes(h)?h:'customer';render()}
+window.addEventListener('hashchange',route);
+load();route();
+</script>
+</body>
+</html>
